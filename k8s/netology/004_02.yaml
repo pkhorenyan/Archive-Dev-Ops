@@ -1,0 +1,37 @@
+# Создать DaemonSet приложения, которое может 
+# прочитать логи ноды.
+
+#     Создать DaemonSet приложения, состоящего из multitool.
+#     Обеспечить возможность чтения файла /var/log/syslog 
+# кластера MicroK8S.
+#     Продемонстрировать возможность чтения файла изнутри пода.
+
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: node-log-reader
+  labels:
+    app: log-viewer
+spec:
+  selector:
+    matchLabels:
+      name: syslog-reader
+  template:
+    metadata:
+      labels:
+        name: syslog-reader
+    spec:
+      containers:
+      - name: multitool
+        image: wbitt/network-multitool
+        # Монтируем системный лог внутрь контейнера
+        volumeMounts:
+        - name: varlog
+          mountPath: /host/var/log/syslog
+          readOnly: true
+      # Описываем источник данных — хостовую систему
+      volumes:
+      - name: varlog
+        hostPath:
+          path: /var/log/syslog
+          type: File

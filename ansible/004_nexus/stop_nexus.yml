@@ -1,0 +1,8 @@
+---
+- name: Stop Nexus
+  hosts: nexus_server
+  become: True
+  become_user: nexus
+  tasks:
+    - name: Stop nexus
+      command: /opt/nexus/bin/nexus stop

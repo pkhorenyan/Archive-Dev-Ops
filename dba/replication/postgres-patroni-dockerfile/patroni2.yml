@@ -1,0 +1,34 @@
+scope: my_cluster
+namespace: /service/
+name: postgres2
+
+restapi:
+  listen: 0.0.0.0:8008
+  connect_address: postgres2:8008
+
+etcd3:
+  hosts: etcd:2379
+
+# Второй узел не должен иметь секцию bootstrap - он присоединится к существующему кластеру
+
+postgresql:
+  listen: 0.0.0.0:5432
+  connect_address: postgres2:5432
+  data_dir: /var/lib/postgresql/data/pgdata
+  pgpass: /tmp/pgpass
+  bin_dir: /usr/lib/postgresql/15/bin
+  authentication:
+    replication:
+      username: replicator
+      password: rep_password
+    superuser:
+      username: postgres
+      password: postgres_password
+  parameters:
+    unix_socket_directories: '/var/run/postgresql'
+
+tags:
+  nofailover: false
+  noloadbalance: false
+  clonefrom: false
+  nosync: false

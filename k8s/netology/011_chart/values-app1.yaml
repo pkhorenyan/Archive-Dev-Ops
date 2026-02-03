@@ -1,0 +1,10 @@
+frontend:
+  replicas: 3
+  image:
+    repository: nginx
+    tag: "1.25"
+
+cache:
+  image:
+    repository: redis
+    tag: "7.2"

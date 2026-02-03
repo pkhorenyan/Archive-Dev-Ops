@@ -1,0 +1,24 @@
+---
+- name: Обновить кэш пакетов
+  apt:
+    update_cache: yes
+    cache_valid_time: 3600
+
+- name: Установить базовый набор утилит
+  apt:
+    name:
+      - htop
+      - git
+      - curl
+      - wget
+      - vim
+      - neovim
+      - iproute2
+      - tree
+      - rsync
+      - postgresql-client
+    state: present
+
+- name: Установить временную зону (опционально)
+  timezone:
+    name: "Europe/Moscow"

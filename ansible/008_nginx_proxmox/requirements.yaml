@@ -1,0 +1,4 @@
+- name: nginx
+  src: https://gitlab.com/deusops/intensive/ansible-roles/ansible-role-nginx.git
+  scm: git
+  version: a94778da90e36f5bf3fb394068a61701d8c85b28

@@ -1,0 +1,13 @@
+---
+
+- name: Copy docker-compose file
+  hosts: docker_server
+  become: yes
+  tasks:
+    - name: Stop all containers
+      community.docker.docker_compose_v2:
+        project_src: /home/pavelk
+        state: stopped
+
+
+

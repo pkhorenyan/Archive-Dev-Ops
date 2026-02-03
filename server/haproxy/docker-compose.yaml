@@ -1,0 +1,22 @@
+services:
+  # Первый сайт
+  web1:
+    image: nginxdemos/hello:plain-text
+    hostname: site-A
+
+  # Второй сайт
+  web2:
+    image: nginxdemos/hello:plain-text
+    hostname: site-B
+
+  # Балансировщик
+  haproxy:
+    image: haproxy:2.8
+    ports:
+      - "80:80"     # Основной вход для сайтов
+      - "8404:8404" # Панель статистики (мониторинг) http://localhost:8404/stats
+    volumes:
+      - ./haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
+    depends_on:
+      - web1
+      - web2

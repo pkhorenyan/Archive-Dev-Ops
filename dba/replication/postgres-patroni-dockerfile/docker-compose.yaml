@@ -1,0 +1,108 @@
+version: '3.8'
+
+services:
+  etcd:
+    image: quay.io/coreos/etcd:v3.5.9
+    container_name: etcd
+    environment:
+      - ETCD_NAME=etcd
+      - ETCD_DATA_DIR=/etcd-data
+      - ETCD_LISTEN_CLIENT_URLS=http://0.0.0.0:2379
+      - ETCD_ADVERTISE_CLIENT_URLS=http://etcd:2379
+      - ETCD_LISTEN_PEER_URLS=http://0.0.0.0:2380
+      - ETCD_INITIAL_ADVERTISE_PEER_URLS=http://etcd:2380
+      - ETCD_INITIAL_CLUSTER=etcd=http://etcd:2380
+      - ETCD_INITIAL_CLUSTER_TOKEN=etcd-cluster-1
+      - ETCD_INITIAL_CLUSTER_STATE=new
+    command:
+      - /usr/local/bin/etcd
+    networks:
+      - pg_net
+    healthcheck:
+      test: ["CMD", "etcdctl", "--endpoints=http://localhost:2379", "endpoint", "health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    volumes:
+      - etcd_data:/etcd-data
+
+  postgres1:
+    build:
+      context: .
+      dockerfile: Dockerfile.patroni
+    container_name: postgres1
+    user: "0:0"
+    networks:
+      - pg_net
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres_password
+      - POSTGRES_DB=postgres
+      - PGDATA=/var/lib/postgresql/data/pgdata
+    volumes:
+      - postgres1_data:/var/lib/postgresql/data
+      - ./patroni1.yml:/etc/patroni.yml:ro
+    command: patroni /etc/patroni.yml
+    ports:
+      - "5433:5432"
+      - "8008:8008"
+    depends_on:
+      etcd:
+        condition: service_healthy
+    restart: unless-stopped
+
+  postgres2:
+    build:
+      context: .
+      dockerfile: Dockerfile.patroni
+    container_name: postgres2
+    user: "0:0"
+    networks:
+      - pg_net
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres_password
+      - POSTGRES_DB=postgres
+      - PGDATA=/var/lib/postgresql/data/pgdata
+    volumes:
+      - postgres2_data:/var/lib/postgresql/data
+      - ./patroni2.yml:/etc/patroni.yml:ro
+    command: >
+      bash -c "
+      echo 'Waiting for postgres1 to initialize cluster...' &&
+      sleep 30 &&
+      patroni /etc/patroni.yml
+      "
+    ports:
+      - "5434:5432"
+      - "8009:8008"
+    depends_on:
+      etcd:
+        condition: service_healthy
+      postgres1:
+        condition: service_started
+    restart: unless-stopped
+
+  haproxy:
+    image: haproxy:2.8
+    container_name: haproxy
+    ports:
+      - "5432:5432"
+      - "7000:7000"
+    volumes:
+      - ./haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
+    networks:
+      - pg_net
+    depends_on:
+      - postgres1
+      - postgres2
+    restart: unless-stopped
+
+networks:
+  pg_net:
+    driver: bridge
+
+volumes:
+  postgres1_data:
+  postgres2_data:
+  etcd_data:

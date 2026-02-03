@@ -1,0 +1,71 @@
+---
+- name: Install Docker
+  hosts: docker_server
+  become: yes
+  tasks:
+
+    - name: Install Docker
+      apt:
+        name: docker.io
+        update_cache: yes
+        state: present
+    - name: Start Docker daemon
+      service:
+        name: docker
+        state: started
+
+- name: Install Docker Compose
+  hosts: docker_server
+  become: yes
+  become_user: pavelk
+  tasks:
+
+    - name: Create docker-compose directory
+      file:
+        path: ~/.docker/cli-plugins
+        state: directory
+    - name: Check architecture
+      shell: uname -m
+      register: architecture_output
+    - name: Download docker-compose
+      get_url:
+        url: "https://github.com/docker/compose/releases/download/v2.40.3/docker-compose-linux-{{architecture_output.stdout | trim}}"
+        dest: ~/.docker/cli-plugins/docker-compose
+        mode: +x
+        timeout: 60
+      retries: 3
+      delay: 5
+
+- name: Add pavelk to docker group
+  hosts: docker_server
+  become: yes
+  tasks:
+
+    - name: Add pavelk to docker group
+      user:
+        name: pavelk
+        groups: docker
+        append: yes
+    - name: Reconnect to server session
+      meta: reset_connection
+
+- name: Copy docker-compose file
+  hosts: docker_server
+  vars_files:
+    - project-vars
+  tasks:
+
+    - name: Copy docker-compose file
+      copy:
+        src: ./docker-compose.yaml
+        dest: /home/pavelk/docker-compose.yaml
+    - name: Docker login
+      docker_login:
+          username: pkhorenyan
+          password: "{{docker_password}}"
+    - name: Start container
+      community.docker.docker_compose_v2:
+        project_src: /home/pavelk
+
+
+

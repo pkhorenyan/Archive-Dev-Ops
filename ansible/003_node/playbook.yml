@@ -1,0 +1,53 @@
+---
+- name: Install Node and npm
+  hosts: all
+  become: true
+  tasks:
+
+  - name: Apt update
+    apt: update_cache=yes force_apt_get=yes cache_valid_time=3600
+
+  - name: Install nodejs and npm
+    apt:
+     pkg:
+      - nodejs
+      - npm
+ 
+# - name: Create new linux user for node app
+#   hosts: all
+#   become: true
+#   tasks:
+
+#   - name: linux user
+#     user:
+#      name: node
+#      comment: Node Admin
+
+- name: Deploy nodejs app
+  hosts: all
+  become: true
+  # become_user: node
+  tasks:
+  
+  - name: Unpack nodejs file
+    unarchive:
+     src: ./nodejs-app-1.0.0.tgz
+     dest: /home/pavelk
+
+  - name: Install dependencies
+    npm:
+     path: /home/pavelk/package
+
+  - name: Start the application
+    command: 
+     chdir: node /home/pavelk/package/app
+     cmd: node server
+    async: 1000
+    poll: 0
+
+  - name: Ensure app is running
+    shell: ps aux | grep node
+    register: app_status
+
+  - debug: 
+     var: app_status.stdout_lines

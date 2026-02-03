@@ -1,0 +1,22 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ include "011_chart.fullname" . }}-cache
+spec:
+  serviceName: {{ include "011_chart.fullname" . }}-cache
+  replicas: 1
+  selector:
+    matchLabels:
+      app: {{ include "011_chart.name" . }}
+      component: cache
+  template:
+    metadata:
+      labels:
+        app: {{ include "011_chart.name" . }}
+        component: cache
+    spec:
+      containers:
+        - name: cache
+          image: "{{ .Values.cache.image.repository }}:{{ .Values.cache.image.tag }}"
+          ports:
+            - containerPort: {{ .Values.cache.port }}

@@ -1,0 +1,25 @@
+appName: java-app
+appReplicas: 3
+registrySecret: my-registry-key
+appContainerName: javamysqlapp
+appImage: nanajanashia/demo-app
+appVersion: java-mysql-app
+containerPort: 8080
+
+servicePort: 8080
+
+configName: db-config
+configData:
+  DB_SERVER: mysql-primary
+
+secretName: db-secret
+secretData: 
+  DB_USER: db_user
+  DB_PWD: db_password
+  DB_NAME: db_name
+  MYSQL_ROOT_PASSWORD: root-password
+
+ingress:
+  hostName: my-java-app.com
+  pathType: Exact
+  path: /

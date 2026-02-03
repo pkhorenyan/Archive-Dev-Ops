@@ -1,0 +1,90 @@
+# Создать Deployment приложения, которое может хранить файлы на NFS с динамическим созданием PV.
+
+#     Включить и настроить NFS-сервер на MicroK8S.
+#     Создать Deployment приложения состоящего из multitool, и подключить к нему PV, созданный автоматически на сервере NFS.
+#     Продемонстрировать возможность чтения и записи файла изнутри пода.
+
+
+# Стандартное хранилище hostpath, которое включается через microk8s enable storage, хранит данные локально на диске той ноды, где запущен под.
+# У вас в Deployment указано replicas: 2. Поскольку у вас две ноды (ubuntu-1 и ubuntu-2):
+# Если оба пода попадут на ubuntu-1, они будут видеть одни и те же данные.
+# Если один под попадет на ubuntu-1, а второй на ubuntu-2, то у каждого будет свой файл, несмотря на то, что они используют один и тот же PVC. Они не будут обмениваться данными между собой.
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: multitool-pvc
+spec:
+  replicas: 4
+  selector:
+    matchLabels:
+      app: multitool-pvc
+  template:
+    metadata:
+      labels:
+        app: multitool-pvc
+    spec:
+      containers:
+      - name: multitool
+        image: wbitt/network-multitool
+        volumeMounts:
+        - name: pvc-data
+          mountPath: /data/pvc
+      volumes:
+      - name: pvc-data
+        persistentVolumeClaim:
+          claimName: pvc-multitool
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: pvc-multitool
+spec:
+  storageClassName: microk8s-hostpath  # Имя класса из kubectl get storageclass
+  accessModes:
+    - ReadWriteMany     
+  resources:
+    requests:
+      storage: 1Gi
+
+# правильный вариант с NFS:
+
+# microk8s enable community
+# microk8s enable nfs
+
+# apiVersion: v1
+# kind: PersistentVolumeClaim
+# metadata:
+#   name: nfs-pvc-multitool
+# spec:
+#   storageClassName: nfs  # Имя класса из шага 1
+#   accessModes:
+#     - ReadWriteMany     # NFS позволяет многим подам читать и писать одновременно
+#   resources:
+#     requests:
+#       storage: 1Gi
+# ---
+# apiVersion: apps/v1
+# kind: Deployment
+# metadata:
+#   name: multitool-nfs
+# spec:
+#   replicas: 1
+#   selector:
+#     matchLabels:
+#       app: multitool-nfs
+#   template:
+#     metadata:
+#       labels:
+#         app: multitool-nfs
+#     spec:
+#       containers:
+#       - name: multitool
+#         image: wbitt/network-multitool
+#         volumeMounts:
+#         - name: nfs-data
+#           mountPath: /data/nfs
+#       volumes:
+#       - name: nfs-data
+#         persistentVolumeClaim:
+#           claimName: nfs-pvc-multitool

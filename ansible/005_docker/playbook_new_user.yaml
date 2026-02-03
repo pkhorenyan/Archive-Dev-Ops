@@ -1,0 +1,73 @@
+---
+- name: Install Docker
+  hosts: docker_server
+  become: yes
+  tasks:
+
+    - name: Install Docker
+      apt:
+        name: docker.io
+        update_cache: yes
+        state: present
+    - name: Start Docker daemon
+      service:
+        name: docker
+        state: started
+
+- name: Create new user
+  hosts: docker_server
+  become: yes
+  tasks:
+
+    - name: Create new linux user
+      user:
+        name: dockeruser
+        groups: adm, docker
+        append: yes
+
+- name: Install Docker Compose
+  hosts: docker_server
+  become: yes
+  tasks:
+
+    - name: Create docker-compose directory
+      file:
+        path: ~/.docker/cli-plugins
+        state: directory
+    - name: Check architecture
+      shell: uname -m
+      register: architecture_output
+    - name: Download docker-compose
+      get_url:
+        url: "https://github.com/docker/compose/releases/download/v2.40.3/docker-compose-linux-{{architecture_output.stdout | trim}}"
+        dest: ~/.docker/cli-plugins/docker-compose
+        mode: +x
+        timeout: 60
+      retries: 3
+      delay: 5
+
+- name: Copy docker-compose file
+  hosts: docker_server
+  become: yes
+  vars: 
+    docker_password: !vault |
+          $ANSIBLE_VAULT;1.1;AES256
+          12344...
+  tasks:
+
+    - name: Copy docker-compose file
+      copy:
+        src: ./docker-compose.yaml
+        dest: /home/dockeruser/docker-compose.yaml
+        owner: dockeruser
+        group: dockeruser
+    - name: Docker login
+      docker_login:
+          username: pkhorenyan
+          password: {{docker_password}}
+    - name: Start container
+      community.docker.docker_compose_v2:
+        project_src: /home/dockeruser
+
+
+

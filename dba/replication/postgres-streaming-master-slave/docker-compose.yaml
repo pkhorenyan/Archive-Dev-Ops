@@ -1,0 +1,32 @@
+services:
+  postgres_master:
+    image: postgres:16
+    container_name: postgres_master
+    restart: always
+    environment:
+      POSTGRES_USER: user1
+      POSTGRES_PASSWORD: password1
+      POSTGRES_DB: database1
+    ports:
+      - "5431:5432"
+    volumes:
+      - postgres_master_data:/var/lib/postgresql/data
+
+  postgres_slave:
+    image: postgres:16
+    container_name: postgres_slave
+    restart: always
+    environment:
+      POSTGRES_USER: user1
+      POSTGRES_PASSWORD: password1
+      POSTGRES_DB: database1
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_slave_data:/var/lib/postgresql/data
+    depends_on:
+      - postgres_master
+
+volumes:
+  postgres_master_data:
+  postgres_slave_data:

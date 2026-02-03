@@ -1,0 +1,10 @@
+tages:
+  - test
+
+test:
+  stage: test
+  services:
+    - docker:dind
+  image: d3pre5s/molecule:latest
+  script:
+    - molecule test

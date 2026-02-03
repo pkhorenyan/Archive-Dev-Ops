@@ -1,0 +1,42 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app: {{ .Values.appName }}
+  name: {{ .Values.appName }}-deployment
+spec:
+  replicas: {{ .Values.appReplicas }}
+  selector:
+    matchLabels:
+      app: {{ .Values.appName }}
+  template:
+    metadata:
+      labels:
+        app: {{ .Values.appName }}
+    spec:
+      containers:
+      - image: pkhorenyan/java-app:1.0
+        name: {{ .Values.appName }}
+        ports:
+        - containerPort: {{ .Values.containerPort }}
+        env:
+        # in loop, we lose global context, but can access global context with $
+        # $ is 1 variable that is always global and will always point to the root context
+        # so $.Value instead of .Values
+
+        {{- range $key, $value := .Values.secretData }}
+        - name: {{ $key }}
+          valueFrom:
+            secretKeyRef:
+              name: {{ $.Values.secretName }}
+              key: {{ $key }}
+        {{- end }}
+
+        {{- range $key, $value := .Values.configData }}
+        - name: {{ $key }}
+          valueFrom:
+            configMapKeyRef:
+              name: {{ $.Values.configName }}
+              key: {{ $key }}
+        {{- end }}
+

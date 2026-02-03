@@ -1,0 +1,49 @@
+# Создать Deployment приложения, состоящего из двух контейнеров
+#  и обменивающихся данными.
+
+#     Создать Deployment приложения, состоящего
+#  из контейнеров busybox и multitool.
+#     Сделать так, чтобы busybox писал каждые пять секунд
+#  в некий файл в общей директории.
+#     Обеспечить возможность чтения файла контейнером multitool.
+#     Продемонстрировать, что multitool может читать файл,
+#  который периодоически обновляется.
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: shared-data-deployment
+  labels:
+    app: storage-test
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: storage-test
+  template:
+    metadata:
+      labels:
+        app: storage-test
+    spec:
+      containers:
+      # Первый контейнер: busybox (Писатель)
+      - name: busybox
+        image: busybox:1.36
+        command: ['sh', '-c', 'while true; do echo "$(date): Hello from busybox" >> /shared/log.txt; sleep 5; done']
+        volumeMounts:
+        - name: shared-storage
+          mountPath: /shared
+
+      # Второй контейнер: multitool (Читатель)
+      - name: multitool
+        image: wbitt/network-multitool
+        volumeMounts:
+        - name: shared-storage
+          mountPath: /shared
+        ports:
+        - containerPort: 80
+
+      # Определение общего тома
+      volumes:
+      - name: shared-storage
+        emptyDir: {}

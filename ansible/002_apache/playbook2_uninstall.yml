@@ -1,0 +1,24 @@
+---
+- name: Uninstall Apache Web Server
+  hosts: all
+  become: yes
+
+  tasks:
+  - name: Stop and Disable Apache Service
+    ansible.builtin.service:
+      name: apache2
+      state: stopped
+      enabled: no
+
+  - name: Remove Apache WebServer package
+    ansible.builtin.apt:
+      name: apache2
+      state: absent
+      # Optionally use 'state: purged' to remove configuration files as well
+      # state: purged
+      autoclean: yes
+      autoremove: yes
+      purge: yes
+  
+  - debug:
+      var: ansible_distribution

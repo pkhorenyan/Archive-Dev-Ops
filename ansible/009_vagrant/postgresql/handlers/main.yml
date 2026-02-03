@@ -1,0 +1,6 @@
+# Чтобы Postgres перезагружался только при изменении конфигов
+---
+- name: restart postgresql
+  service:
+    name: postgresql
+    state: restarted

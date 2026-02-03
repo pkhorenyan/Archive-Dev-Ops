@@ -1,0 +1,76 @@
+services:
+  # --- Веб-серверы (Бэкенды) ---
+  web1:
+    image: nginxdemos/hello:plain-text
+    networks:
+      ha_net:
+        ipv4_address: 172.20.0.5
+
+  web2:
+    image: nginxdemos/hello:plain-text
+    networks:
+      ha_net:
+        ipv4_address: 172.20.0.6
+
+  # --- Узел 1: HAProxy + Keepalived ---
+  haproxy1:
+    image: haproxy:2.8
+    container_name: haproxy1
+    volumes:
+      - ./haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
+    ports:
+      - "8081:80"    # Прямой доступ к 1-му балансировщику
+      - "8404:8404"  # Статистика 1-го /stats
+    networks:
+      ha_net:
+        ipv4_address: 172.20.0.10
+
+  keepalived1:
+    image: osixia/keepalived:2.0.20
+    container_name: keepalived1
+    cap_add:
+      - NET_ADMIN
+      - NET_BROADCAST
+      - NET_RAW
+    network_mode: "service:haproxy1" # "Подселяется" в сеть первого haproxy
+    environment:
+      KEEPALIVED_INTERFACE: eth0
+      KEEPALIVED_VIRTUAL_IPS: 172.20.0.100
+      KEEPALIVED_STATE: MASTER
+      KEEPALIVED_PRIORITY: 200
+      KEEPALIVED_ROUTER_ID: 51
+
+  # --- Узел 2: HAProxy + Keepalived ---
+  haproxy2:
+    image: haproxy:2.8
+    container_name: haproxy2
+    volumes:
+      - ./haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
+    ports:
+      - "8082:80"    # Прямой доступ ко 2-му балансировщику
+      - "8405:8404"  # Статистика 2-го (порт изменен, чтобы не конфликтовать) /stats
+    networks:
+      ha_net:
+        ipv4_address: 172.20.0.11
+
+  keepalived2:
+    image: osixia/keepalived:2.0.20
+    container_name: keepalived2
+    cap_add:
+      - NET_ADMIN
+      - NET_BROADCAST
+      - NET_RAW
+    network_mode: "service:haproxy2"
+    environment:
+      KEEPALIVED_INTERFACE: eth0
+      KEEPALIVED_VIRTUAL_IPS: 172.20.0.100
+      KEEPALIVED_STATE: BACKUP
+      KEEPALIVED_PRIORITY: 100
+      KEEPALIVED_ROUTER_ID: 51
+
+networks:
+  ha_net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/16

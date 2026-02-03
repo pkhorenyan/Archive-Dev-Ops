@@ -1,0 +1,24 @@
+# Локальная папка с провайдерами и модулями
+.terraform/
+
+# Файлы состояния (State файлы) 
+# ВНИМАНИЕ: В CI/CD их лучше хранить в GitLab Managed State, а не в гите
+*.tfstate
+*.tfstate.backup
+
+# Файл с вашими реальными секретами (пароли, токены)
+# Никогда не пушьте его!
+terraform.tfvars
+
+# Временные файлы блокировки
+.terraform.lock.hcl
+
+# бэкенд, чтобы локально читать стейт
+# terraform init -backend-config=backend.hcl -reconfigure
+backend.hcl
+
+# Логи
+*.log
+
+# Переменные окружения, если используете
+.env

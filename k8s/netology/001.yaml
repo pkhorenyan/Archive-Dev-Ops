@@ -1,0 +1,51 @@
+# Создать Deployment приложения nginx и обеспечить старт контейнера только после того, как будет 
+# запущен сервис этого приложения.
+# Убедиться, что nginx не стартует. В качестве Init-контейнера взять busybox.
+# Создать и запустить Service. Убедиться, что Init запустился.
+# Продемонстрировать состояние пода до и после запуска сервиса.
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app: nginx
+  name: nginx
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: nginx
+  template:
+    metadata:
+      labels:
+        app: nginx
+    spec:
+      initContainers:
+      - name: delay-init
+        image: busybox
+        command:
+        - sh
+        - -c
+        - |
+          until nslookup nginx-service.default.svc.cluster.local >/dev/null 2>&1; do
+            echo "waiting for nginx-service"
+            sleep 2
+          done
+      containers:
+      - image: nginx:1.25
+        name: nginx
+        ports:
+        - containerPort: 80
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: nginx-service
+spec:
+  type: ClusterIP
+  # selector:
+  #   app: nginx
+  ports:
+  - protocol: TCP
+    port: 80
+    targetPort: 80

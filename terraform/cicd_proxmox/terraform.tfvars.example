@@ -1,0 +1,6 @@
+pm_api_url          = "https://your-proxmox-ip:8006/api2/json"
+pm_api_token_id     = "user@realm!token-name"
+pm_api_token_secret = "your-token-secret-here"
+template_name       = "local:vztmpl/debian-12-standard_12.12-1_amd64.tar.zst"
+target_node         = "your-node-name"
+ssh_key             = "ssh-ed25519 AAA... user@host"

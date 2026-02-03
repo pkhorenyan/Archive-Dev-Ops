@@ -1,0 +1,10 @@
+name: my-deployment
+app: frontend
+replicas: 3
+container:
+  name:
+    image: nginx
+    tag: 1.25
+  containerport: 80
+service:
+  enabled: false

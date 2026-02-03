@@ -1,0 +1,5 @@
+---
+pg_database_name: my_app_db
+pg_user_name: db_user
+pg_user_password: secure_password123
+pg_subnet: 192.168.56.0/24

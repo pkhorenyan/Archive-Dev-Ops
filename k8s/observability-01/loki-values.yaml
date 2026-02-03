@@ -1,0 +1,81 @@
+deploymentMode: SingleBinary
+
+chunksCache:
+  allocatedMemory: 2048
+  resources: null  # Оставить null, чтобы автоматически рассчитать
+
+loki:
+  auth_enabled: 
+  
+ 
+# Глобальный префикс
+  commonConfig:
+    replication_factor: 1
+    path_prefix: /tmp/loki
+
+# Явно указываем компактору, где работать
+  compactor:
+      working_directory: /var/loki/compactor
+
+  # Настройки хранилища
+  storage:
+    type: s3
+    s3:
+      endpoint: http://192.168.0.101:9000 # IP MinIO
+      region: minio
+      accessKeyId: minioadmin
+      secretAccessKey: minioadmin
+      s3ForcePathStyle: true
+      insecure: true
+    # Бакет
+    bucketNames:
+      chunks: loki-data
+      ruler: loki-data
+      admin: loki-data
+    commonConfig:
+      replication_factor: 1
+      path_prefix: /tmp/loki # Используем /tmp, так как он обычно доступен на запись
+
+  schemaConfig:
+    configs:
+      - from: "2024-01-01"
+        store: tsdb
+        object_store: s3
+        schema: v13
+        index:
+          prefix: index_
+          period: 24h
+
+singleBinary:
+  replicas: 1
+  persistence:
+    enabled: false
+  # Даем права на запись во временные папки
+  podSecurityContext:
+    fsGroup: 1000
+    runAsGroup: 1000
+    runAsUser: 1000
+  extraVolumes:
+    - name: storage
+      emptyDir: {}
+  extraVolumeMounts:
+    - name: storage
+      mountPath: /var/loki
+
+# Явно отключаем реплики для другого режима, чтобы не было конфликта
+backend:
+  replicas: 0
+read:
+  replicas: 0
+write:
+  replicas: 0
+
+# Отключаем лишние компоненты для экономии ресурсов
+monitoring:
+  lokiCanary:
+    enabled: false
+  selfMonitoring:
+    enabled: false
+
+  serviceMonitor:
+    enabled: true

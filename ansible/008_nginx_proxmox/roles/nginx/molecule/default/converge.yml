@@ -1,0 +1,11 @@
+---
+- name: Converge
+  hosts: all
+#  gather_facts: no
+#  pre_tasks:
+#    - raw: test -e /usr/bin/python3 || (apt -y update && apt install -y python3-pip)
+#    - setup:
+  tasks:
+    - name: "Include deusops.ansible_role_nginx"
+      include_role:
+        name: "deusops.ansible_role_nginx"

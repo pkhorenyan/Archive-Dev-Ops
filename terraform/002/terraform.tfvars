@@ -1,0 +1,7 @@
+env_prefix = "Terraform"
+avail_zone = "eu-north-1a"
+vpc_cidr_block = "10.0.10.0/16"
+subnet_cidr_block = "10.0.10.0/24"
+my_ip = "0.0.0.0/0"
+public_key_location = "~/.ssh/id_ed25519.pub"
+instance_type = "t2.micro"

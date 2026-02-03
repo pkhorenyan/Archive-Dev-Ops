@@ -1,0 +1,20 @@
+---
+- hosts: all
+  become: true
+  roles:
+    - common
+    - docker
+    - swap
+
+# - hosts: vagrant1
+#   become: true
+#   roles:
+#     - common
+#     - docker
+#     - postgresql
+
+# - hosts: vagrant2,vagrant3
+#   become: true
+#   roles:
+#     - common
+#     - docker

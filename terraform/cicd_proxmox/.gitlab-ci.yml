@@ -1,0 +1,84 @@
+stages:
+  - lint
+  - plan
+  - apply
+  - destroy
+
+# Глобальные переменные
+variables:
+  TF_VAR_pm_api_url: ${pm_api_url}
+  TF_VAR_pm_api_token_id: ${pm_api_token_id}
+  TF_VAR_pm_api_token_secret: ${pm_api_token_secret}
+  TF_VAR_template_name: ${template_name}
+  TF_VAR_ssh_key: ${ssh_key}
+  TF_VAR_target_node: "pve"
+  STATE_URL: "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/terraform/state/default"
+
+# Описываем шаблон инициализации, чтобы не дублировать код
+.terraform_init: &terraform_init
+  image: 
+    name: hashicorp/terraform:1.6.0
+    entrypoint: [""]
+  variables:
+    # Эти переменные автоматически подхватываются HTTP-бэкендом
+    TF_HTTP_ADDRESS: ${STATE_URL}
+    TF_HTTP_LOCK_ADDRESS: ${STATE_URL}/lock
+    TF_HTTP_UNLOCK_ADDRESS: ${STATE_URL}/lock
+    TF_HTTP_USERNAME: "gitlab-ci-token"
+    TF_HTTP_PASSWORD: ${CI_JOB_TOKEN}
+    TF_HTTP_LOCK_METHOD: "POST"
+    TF_HTTP_UNLOCK_METHOD: "DELETE"
+  before_script:
+    # Копируем файл для настройки зеркала
+    - cp .terraformrc ~/.terraformrc
+    # Теперь init максимально простой, всё остальное в переменных
+    - terraform init -reconfigure
+
+# 1. Проверка синтаксиса (использует свой спец. образ)
+tflint:
+  stage: lint
+  image: 
+    name: ghcr.io/terraform-linters/tflint:latest
+    entrypoint: [""]
+  script:
+    - tflint --init
+    - tflint
+  allow_failure:  
+    exit_codes: [ 2, 3 ]
+  tags:
+    - ubuntu-2
+
+# 2. Создание плана
+plan:
+  <<: *terraform_init
+  stage: plan
+  needs: ["tflint"]
+  script:
+    - terraform plan -out=tfplan
+  artifacts:
+    paths:
+      - tfplan
+    expire_in: 1 hour
+  tags:
+    - ubuntu-2
+
+# 3. Применение (ручной запуск)
+apply:
+  <<: *terraform_init
+  stage: apply
+  needs: ["plan"]
+  script:
+    - terraform apply -input=false tfplan
+  when: manual
+  tags:
+    - ubuntu-2
+
+# 4. Удаление (ручной запуск)
+destroy:
+  <<: *terraform_init
+  stage: destroy
+  script:
+    - terraform destroy -auto-approve
+  when: manual
+  tags:
+    - ubuntu-2

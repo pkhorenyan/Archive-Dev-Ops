@@ -1,0 +1,15 @@
+{{- if .Values.service.enabled -}}
+apiVersion: v1
+kind: Service
+metadata:
+  name: service-{{ .Chart.Name }}
+  namespace: {{ .Release.Namespace }}
+spec:
+  selector:
+    app: {{ .Values.app }}
+  ports:
+    - name: nginx-access
+      protocol: TCP
+      port: {{ .Values.container.containerport }}
+      targetPort: {{ .Values.container.containerport }}
+{{- end -}}
