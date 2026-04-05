@@ -1,0 +1,29 @@
+networks:
+  docker_default:
+    driver: bridge
+
+services:
+  # Ваш текущий движок vLLM
+  vllm:
+      image: vllm/vllm-openai:latest
+      container_name: vllm-engine
+      runtime: nvidia
+      deploy:
+        resources:
+          reservations:
+            devices:
+              - driver: nvidia
+                count: 1 # Используем только ту одну, что видна
+                capabilities: [gpu]
+      volumes:
+        - ~/.cache/huggingface:/root/.cache/huggingface
+      ipc: host
+      networks:
+        - docker_default
+      ports:
+        - "8000:8000"
+      command: >
+        Qwen/Qwen2.5-7B-Instruct-GPTQ-Int4
+        --tensor-parallel-size 1
+        --gpu-memory-utilization 0.9
+        --max-model-len 16384

@@ -1,0 +1,48 @@
+
+networks:
+  llm-network:
+    driver: bridge
+
+services:
+  # Ваш текущий движок vLLM
+  vllm:
+      image: vllm/vllm-openai:latest
+      container_name: vllm-engine
+      runtime: nvidia
+      deploy:
+        resources:
+          reservations:
+            devices:
+              - driver: nvidia
+                count: 1 # Используем только ту одну, что видна
+                capabilities: [gpu]
+      volumes:
+        - ~/.cache/huggingface:/root/.cache/huggingface
+      ipc: host
+      networks:
+        - llm-network
+      ports:
+        - "8000:8000"
+      command: >
+        Qwen/Qwen2.5-7B-Instruct-GPTQ-Int4
+        --tensor-parallel-size 1
+        --gpu-memory-utilization 0.9
+        --max-model-len 16384
+
+  # Интерфейс и RAG-движок
+  anythingllm:
+    image: mintplexlabs/anythingllm:latest
+    container_name: anythingllm
+    depends_on:
+      - vllm
+    ports:
+      - "3001:3001"
+    # env_file: .env # Опционально для доп. настроек
+    # Добавляем переменные окружения
+    environment:
+      - STORAGE_DIR=/app/server/storage
+    volumes:
+      - ./storage/anythingllm:/app/server/storage
+    networks:
+      - llm-network
+    restart: always
